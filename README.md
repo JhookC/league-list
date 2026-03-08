@@ -2,6 +2,23 @@
 
 A single-page application that consumes the [TheSportsDB](https://www.thesportsdb.com/free_sports_api) API to display sports leagues with filtering, search, and season badge lookup.
 
+## Screenshots
+
+### Desktop — Dark Mode
+![Dark mode desktop view](docs/screenshots/dark-mode-desktop.png)
+
+### Desktop — Light Mode
+![Light mode desktop view](docs/screenshots/light-mode-desktop.png)
+
+### Desktop — Badge Modal
+![Badge modal on desktop](docs/screenshots/badge-modal-desktop.png)
+
+### Mobile View
+<img src="docs/screenshots/mobile-view.png" alt="Mobile view" width="390">
+
+### Mobile — Badge Bottom Sheet
+<img src="docs/screenshots/badge-bottom-sheet.png" alt="Badge bottom sheet on mobile" width="390">
+
 ## Getting Started
 
 ```bash
@@ -59,7 +76,7 @@ State flows through a centralized `LeagueContext` that composes three hooks: `us
 - **Search** — Debounced text input with fuzzy matching via Fuse.js. Searches across league name, sport, and alternate name.
 - **Sport filter** — Dropdown dynamically populated from the API response. Uses a compound component pattern for the dropdown.
 - **Badge lookup** — Clicking a league calls the Season Badge API and displays the badge image in a modal (desktop) or bottom sheet (mobile).
-- **Response caching** — TanStack Query caches all API responses with `staleTime: Infinity` for the league list and per-league badge lookups.
+- **Response caching** — TanStack Query caches all API responses with a 5-minute `staleTime` for live API data and `Infinity` for sample data.
 
 ## Extra Features
 
