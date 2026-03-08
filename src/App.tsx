@@ -1,11 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { enrichLeagues } from "./data/mockLeagueDetails";
+
+const BadgeBottomSheet = lazy(() =>
+	import("./features/badge/components/BadgeBottomSheet").then((m) => ({
+		default: m.BadgeBottomSheet,
+	})),
+);
+const BadgeModal = lazy(() =>
+	import("./features/badge/components/BadgeModal").then((m) => ({ default: m.BadgeModal })),
+);
+
+import { useSeasonBadge } from "./features/badge/hooks/useSeasonBadge";
 import { LeagueFilters } from "./features/leagues/components/LeagueFilters";
 import { LeagueList } from "./features/leagues/components/LeagueList";
 import { useLeagueFilters } from "./features/leagues/hooks/useLeagueFilters";
 import { useLeagues } from "./features/leagues/hooks/useLeagues";
 import type { LeagueWithMeta } from "./features/leagues/types";
+import { MOBILE_BREAKPOINT } from "./shared/constants";
+import { useMediaQuery } from "./shared/hooks/useMediaQuery";
 
 function AppContent() {
 	const { leagues, isPending } = useLeagues();
@@ -14,7 +27,21 @@ function AppContent() {
 	const { filtered, searchInput, setSearch, sports, selectedSport, setSport, sortBy, setSortBy } =
 		useLeagueFilters(enrichedLeagues);
 
-	const handleLeagueClick = (_league: LeagueWithMeta) => {};
+	const [selectedLeagueId, setSelectedLeagueId] = useState<string | null>(null);
+	const { badgeUrl, isPending: isBadgePending } = useSeasonBadge(selectedLeagueId);
+	const selectedLeague = useMemo(
+		() => enrichedLeagues.find((l) => l.idLeague === selectedLeagueId) ?? null,
+		[enrichedLeagues, selectedLeagueId],
+	);
+	const isMobile = useMediaQuery(MOBILE_BREAKPOINT);
+
+	const handleLeagueClick = useCallback((league: LeagueWithMeta) => {
+		setSelectedLeagueId(league.idLeague);
+	}, []);
+
+	const handleCloseModal = useCallback(() => {
+		setSelectedLeagueId(null);
+	}, []);
 
 	return (
 		<div className="h-screen flex flex-col bg-(--color-bg) text-(--color-text-primary)">
@@ -47,6 +74,28 @@ function AppContent() {
 					/>
 				</div>
 			</main>
+
+			{selectedLeague && (
+				<Suspense fallback={null}>
+					{isMobile ? (
+						<BadgeBottomSheet
+							badgeUrl={badgeUrl}
+							isPending={isBadgePending}
+							leagueName={selectedLeague.strLeague}
+							sport={selectedLeague.strSport}
+							onClose={handleCloseModal}
+						/>
+					) : (
+						<BadgeModal
+							badgeUrl={badgeUrl}
+							isPending={isBadgePending}
+							leagueName={selectedLeague.strLeague}
+							sport={selectedLeague.strSport}
+							onClose={handleCloseModal}
+						/>
+					)}
+				</Suspense>
+			)}
 		</div>
 	);
 }
