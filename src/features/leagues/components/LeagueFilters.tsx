@@ -2,20 +2,10 @@ import type { RefObject } from "react";
 import { Button, SecondaryButton } from "@/shared/components/Button";
 import { Dropdown } from "@/shared/components/Dropdown";
 import { SearchInput } from "@/shared/components/SearchInput";
+import { useLeagueContext } from "../context/LeagueContext";
 import type { SortOption } from "../types";
 
 interface LeagueFiltersProps {
-	searchInput: string;
-	setSearch: (value: string) => void;
-	selectedSport: string;
-	setSport: (value: string) => void;
-	sports: { value: string; label: string }[];
-	sortBy: SortOption;
-	setSortBy: (value: SortOption) => void;
-	showFavoritesOnly: boolean;
-	toggleFavoritesOnly: () => void;
-	totalCount: number;
-	filteredCount: number;
 	searchRef?: RefObject<HTMLInputElement | null>;
 }
 
@@ -25,20 +15,23 @@ const sortOptions: { value: SortOption; label: string }[] = [
 	{ value: "z-a", label: "Z \u2192 A" },
 ];
 
-export function LeagueFilters({
-	searchInput,
-	setSearch,
-	selectedSport,
-	setSport,
-	sports,
-	sortBy,
-	setSortBy,
-	showFavoritesOnly,
-	toggleFavoritesOnly,
-	totalCount,
-	filteredCount,
-	searchRef,
-}: LeagueFiltersProps) {
+export function LeagueFilters({ searchRef }: LeagueFiltersProps) {
+	const {
+		leagues,
+		filtered,
+		searchInput,
+		setSearch,
+		selectedSport,
+		setSport,
+		sports,
+		sortBy,
+		setSortBy,
+		showFavoritesOnly,
+		toggleFavoritesOnly,
+	} = useLeagueContext();
+
+	const totalCount = leagues.length;
+	const filteredCount = filtered.length;
 	const selectedSportLabel = sports.find((s) => s.value === selectedSport)?.label ?? "All Sports";
 	const selectedSortLabel = sortOptions.find((s) => s.value === sortBy)?.label ?? "Sort";
 
@@ -92,7 +85,7 @@ export function LeagueFilters({
 					aria-pressed={showFavoritesOnly}
 					className="shrink-0"
 				>
-					&#9733; Favorites
+					\u2605 Favorites
 				</Button>
 			</div>
 			<p aria-live="polite" className="mt-(--space-1) text-xs text-(--color-text-muted)">

@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import { enrichLeagues } from "./data/mockLeagueDetails";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const BadgeBottomSheet = lazy(() =>
 	import("./features/badge/components/BadgeBottomSheet").then((m) => ({
@@ -16,43 +15,73 @@ import { HeroCarousel } from "./features/carousel/components/HeroCarousel";
 import { RecentWinsTicker } from "./features/discovery/components/RecentWinsTicker";
 import { LeagueFilters } from "./features/leagues/components/LeagueFilters";
 import { LeagueList } from "./features/leagues/components/LeagueList";
-import { useFavorites } from "./features/leagues/hooks/useFavorites";
-import { useLeagueFilters } from "./features/leagues/hooks/useLeagueFilters";
-import { useLeagues } from "./features/leagues/hooks/useLeagues";
-import type { LeagueWithMeta } from "./features/leagues/types";
+import { LeagueProvider, useLeagueContext } from "./features/leagues/context/LeagueContext";
+import type { League } from "./features/leagues/types";
+import { DataSourceToggle } from "./shared/components/DataSourceToggle";
+import { ErrorBoundary } from "./shared/components/ErrorBoundary";
 import { ThemeToggle } from "./shared/components/ThemeToggle";
 import { MOBILE_BREAKPOINT } from "./shared/constants";
 import { useMediaQuery } from "./shared/hooks/useMediaQuery";
 
 function AppContent() {
-	const { leagues, isPending } = useLeagues();
-	const enrichedLeagues = useMemo(() => enrichLeagues(leagues), [leagues]);
-
-	const { favorites, toggle: toggleFavorite } = useFavorites();
-	const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
-
-	const {
-		filtered,
-		searchInput,
-		setSearch,
-		sports,
-		selectedSport,
-		setSport,
-		sortBy,
-		setSortBy,
-		showFavoritesOnly,
-		toggleFavoritesOnly,
-	} = useLeagueFilters(enrichedLeagues, favoriteIds);
+	const { leagues, filtered, setSport, dataSource, setDataSource } = useLeagueContext();
 
 	const [selectedLeagueId, setSelectedLeagueId] = useState<string | null>(null);
+	const [focusedIndex, setFocusedIndex] = useState(-1);
+	const searchRef = useRef<HTMLInputElement>(null);
+
 	const { badgeUrl, isPending: isBadgePending } = useSeasonBadge(selectedLeagueId);
 	const selectedLeague = useMemo(
-		() => enrichedLeagues.find((l) => l.idLeague === selectedLeagueId) ?? null,
-		[enrichedLeagues, selectedLeagueId],
+		() => leagues.find((l) => l.idLeague === selectedLeagueId) ?? null,
+		[leagues, selectedLeagueId],
 	);
 	const isMobile = useMediaQuery(MOBILE_BREAKPOINT);
 
-	const handleLeagueClick = useCallback((league: LeagueWithMeta) => {
+	// Reset focused index when filtered list changes
+	const prevFilteredLengthRef = useRef(filtered.length);
+	if (prevFilteredLengthRef.current !== filtered.length) {
+		prevFilteredLengthRef.current = filtered.length;
+		if (focusedIndex !== -1) {
+			setFocusedIndex(-1);
+		}
+	}
+
+	// Global keyboard shortcuts
+	useEffect(() => {
+		const handleKeyDown = (e: KeyboardEvent) => {
+			// Don't intercept when modal is open
+			if (selectedLeagueId) return;
+
+			// "/" focuses search (unless already in an input)
+			if (
+				e.key === "/" &&
+				!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+			) {
+				e.preventDefault();
+				searchRef.current?.focus();
+				return;
+			}
+
+			// Arrow keys navigate list (only when not in an input/combobox)
+			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+			if (e.key === "ArrowDown") {
+				e.preventDefault();
+				setFocusedIndex((prev) => (prev < filtered.length - 1 ? prev + 1 : prev));
+			} else if (e.key === "ArrowUp") {
+				e.preventDefault();
+				setFocusedIndex((prev) => (prev > 0 ? prev - 1 : prev));
+			} else if (e.key === "Enter" && focusedIndex >= 0 && focusedIndex < filtered.length) {
+				e.preventDefault();
+				const league = filtered[focusedIndex];
+				setSelectedLeagueId(league.idLeague);
+			}
+		};
+		document.addEventListener("keydown", handleKeyDown);
+		return () => document.removeEventListener("keydown", handleKeyDown);
+	}, [selectedLeagueId, filtered, focusedIndex]);
+
+	const handleLeagueClick = useCallback((league: League) => {
 		setSelectedLeagueId(league.idLeague);
 	}, []);
 
@@ -67,6 +96,7 @@ function AppContent() {
 				<div className="relative mx-auto max-w-5xl px-(--space-4) py-(--space-3) flex items-center justify-between">
 					<h1 className="relative z-10 text-xl font-bold sm:text-2xl">League List</h1>
 					<div className="relative z-30 flex items-center gap-(--space-3)">
+						<DataSourceToggle value={dataSource} onChange={setDataSource} />
 						<ThemeToggle />
 					</div>
 				</div>
@@ -77,29 +107,10 @@ function AppContent() {
 
 				<RecentWinsTicker />
 
-				<LeagueFilters
-					searchInput={searchInput}
-					setSearch={setSearch}
-					selectedSport={selectedSport}
-					setSport={setSport}
-					sports={sports}
-					sortBy={sortBy}
-					setSortBy={setSortBy}
-					showFavoritesOnly={showFavoritesOnly}
-					toggleFavoritesOnly={toggleFavoritesOnly}
-					totalCount={enrichedLeagues.length}
-					filteredCount={filtered.length}
-				/>
+				<LeagueFilters searchRef={searchRef} />
 
 				<div className="flex-1 min-h-0 flex flex-col">
-					<LeagueList
-						leagues={filtered}
-						isLoading={isPending}
-						focusedIndex={-1}
-						favoriteIds={favoriteIds}
-						onLeagueClick={handleLeagueClick}
-						onFavoriteToggle={toggleFavorite}
-					/>
+					<LeagueList onLeagueClick={handleLeagueClick} focusedIndex={focusedIndex} />
 				</div>
 			</main>
 
@@ -138,7 +149,11 @@ function App() {
 
 	return (
 		<QueryClientProvider client={queryClient}>
-			<AppContent />
+			<LeagueProvider>
+				<ErrorBoundary>
+					<AppContent />
+				</ErrorBoundary>
+			</LeagueProvider>
 		</QueryClientProvider>
 	);
 }

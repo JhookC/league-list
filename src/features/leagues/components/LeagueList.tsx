@@ -3,36 +3,25 @@ import { useRef } from "react";
 import { PrimaryButton } from "@/shared/components/Button";
 import { Skeleton } from "@/shared/components/Skeleton";
 import { OVERSCAN, ROW_HEIGHT } from "@/shared/constants";
-import type { LeagueWithMeta } from "../types";
+import { useLeagueContext } from "../context/LeagueContext";
+import type { League } from "../types";
 import { LeagueCard } from "./LeagueCard";
 
 type LeagueListProps = {
-	leagues: LeagueWithMeta[];
-	isLoading: boolean;
-	isFilterPending?: boolean;
+	onLeagueClick: (league: League) => void;
 	focusedIndex: number;
-	favoriteIds: Set<string>;
-	onLeagueClick: (league: LeagueWithMeta) => void;
-	onFavoriteToggle: (id: string) => void;
-	onClearFilters?: () => void;
 };
 
 const SKELETON_WIDTHS = [140, 180, 160, 140, 220, 180, 160, 200];
 
-export function LeagueList({
-	leagues,
-	isLoading,
-	isFilterPending,
-	focusedIndex,
-	favoriteIds,
-	onLeagueClick,
-	onFavoriteToggle,
-	onClearFilters,
-}: LeagueListProps) {
+export function LeagueList({ onLeagueClick, focusedIndex }: LeagueListProps) {
+	const { filtered, isLoading, isFilterPending, favoriteIds, toggleFavorite, clearFilters } =
+		useLeagueContext();
+
 	const parentRef = useRef<HTMLDivElement>(null);
 
 	const rowVirtualizer = useVirtualizer({
-		count: leagues.length,
+		count: filtered.length,
 		getScrollElement: () => parentRef.current,
 		estimateSize: () => ROW_HEIGHT,
 		overscan: OVERSCAN,
@@ -68,15 +57,13 @@ export function LeagueList({
 		);
 	}
 
-	if (leagues.length === 0) {
+	if (filtered.length === 0) {
 		return (
 			<div className="flex flex-col items-center justify-center py-(--space-16) text-center">
 				<p className="text-(--color-text-secondary) text-lg">No leagues match your search</p>
-				{onClearFilters && (
-					<PrimaryButton size="md" onClick={onClearFilters} className="mt-(--space-4)">
-						Clear filters
-					</PrimaryButton>
-				)}
+				<PrimaryButton size="md" onClick={clearFilters} className="mt-(--space-4)">
+					Clear filters
+				</PrimaryButton>
 			</div>
 		);
 	}
@@ -92,6 +79,7 @@ export function LeagueList({
 		>
 			<div className="relative w-full" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
 				<div
+					data-testid="league-grid"
 					className="absolute top-0 left-0 w-full flex flex-col transition-opacity duration-(--duration-normal)"
 					style={{
 						transform: `translateY(${rowVirtualizer.getVirtualItems()[0]?.start ?? 0}px)`,
@@ -99,7 +87,7 @@ export function LeagueList({
 					}}
 				>
 					{rowVirtualizer.getVirtualItems().map((virtualRow) => {
-						const league = leagues[virtualRow.index];
+						const league = filtered[virtualRow.index];
 						const isFocused = virtualRow.index === focusedIndex;
 						return (
 							<div
@@ -114,7 +102,7 @@ export function LeagueList({
 									isFocused={isFocused}
 									isEven={virtualRow.index % 2 === 0}
 									onClick={onLeagueClick}
-									onFavoriteToggle={onFavoriteToggle}
+									onFavoriteToggle={toggleFavorite}
 								/>
 							</div>
 						);
