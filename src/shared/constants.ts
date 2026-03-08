@@ -11,7 +11,8 @@ export const SWIPE_THRESHOLD = 100;
 export const MOBILE_BREAKPOINT = "(max-width: 767px)";
 
 // API
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+export const BASE_URL =
+	(import.meta.env.VITE_API_BASE_URL as string) || "https://www.thesportsdb.com/api/v1/json/3";
 
 // Environment
 export const IS_DEV = import.meta.env.DEV;
