@@ -2,6 +2,8 @@
 
 A single-page application that consumes the [TheSportsDB](https://www.thesportsdb.com/free_sports_api) API to display sports leagues with filtering, search, and season badge lookup.
 
+[Live Demo](https://league-list.jhookc.net)
+
 ## Screenshots
 
 ### Desktop — Dark Mode
