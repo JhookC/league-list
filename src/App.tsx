@@ -12,6 +12,7 @@ const BadgeModal = lazy(() =>
 );
 
 import { useSeasonBadge } from "./features/badge/hooks/useSeasonBadge";
+import { HeroCarousel } from "./features/carousel/components/HeroCarousel";
 import { LeagueFilters } from "./features/leagues/components/LeagueFilters";
 import { LeagueList } from "./features/leagues/components/LeagueList";
 import { useFavorites } from "./features/leagues/hooks/useFavorites";
@@ -71,6 +72,8 @@ function AppContent() {
 			</header>
 
 			<main className="mx-auto max-w-5xl w-full px-(--space-4) py-(--space-4) flex flex-col gap-(--space-6) flex-1 min-h-0 overflow-x-hidden overflow-y-auto pb-(--space-6)">
+				<HeroCarousel onSportSelect={setSport} />
+
 				<LeagueFilters
 					searchInput={searchInput}
 					setSearch={setSearch}
