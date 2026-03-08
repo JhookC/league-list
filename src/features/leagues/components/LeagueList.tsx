@@ -36,7 +36,7 @@ export function LeagueList({ onLeagueClick, focusedIndex }: LeagueListProps) {
 			>
 				{SKELETON_WIDTHS.map((width, i) => (
 					<div
-						key={width}
+						key={i}
 						className={[
 							"flex items-center gap-(--space-3) px-(--space-4) py-(--space-3)",
 							i > 0 ? "border-t border-(--color-border)" : "",
