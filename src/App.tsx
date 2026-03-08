@@ -17,6 +17,7 @@ import { LeagueList } from "./features/leagues/components/LeagueList";
 import { useLeagueFilters } from "./features/leagues/hooks/useLeagueFilters";
 import { useLeagues } from "./features/leagues/hooks/useLeagues";
 import type { LeagueWithMeta } from "./features/leagues/types";
+import { ThemeToggle } from "./shared/components/ThemeToggle";
 import { MOBILE_BREAKPOINT } from "./shared/constants";
 import { useMediaQuery } from "./shared/hooks/useMediaQuery";
 
@@ -49,6 +50,9 @@ function AppContent() {
 				<div className="absolute inset-0 bg-(--color-bg) border-b border-(--color-border) z-10" />
 				<div className="relative mx-auto max-w-5xl px-(--space-4) py-(--space-3) flex items-center justify-between">
 					<h1 className="relative z-10 text-xl font-bold sm:text-2xl">League List</h1>
+					<div className="relative z-30 flex items-center gap-(--space-3)">
+						<ThemeToggle />
+					</div>
 				</div>
 			</header>
 
