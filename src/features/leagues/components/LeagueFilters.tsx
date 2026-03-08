@@ -85,7 +85,7 @@ export function LeagueFilters({ searchRef }: LeagueFiltersProps) {
 					aria-pressed={showFavoritesOnly}
 					className="shrink-0"
 				>
-					\u2605 Favorites
+					★ Favorites
 				</Button>
 			</div>
 			<p aria-live="polite" className="mt-(--space-1) text-xs text-(--color-text-muted)">
