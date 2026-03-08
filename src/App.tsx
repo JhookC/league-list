@@ -14,6 +14,7 @@ const BadgeModal = lazy(() =>
 import { useSeasonBadge } from "./features/badge/hooks/useSeasonBadge";
 import { LeagueFilters } from "./features/leagues/components/LeagueFilters";
 import { LeagueList } from "./features/leagues/components/LeagueList";
+import { useFavorites } from "./features/leagues/hooks/useFavorites";
 import { useLeagueFilters } from "./features/leagues/hooks/useLeagueFilters";
 import { useLeagues } from "./features/leagues/hooks/useLeagues";
 import type { LeagueWithMeta } from "./features/leagues/types";
@@ -25,8 +26,21 @@ function AppContent() {
 	const { leagues, isPending } = useLeagues();
 	const enrichedLeagues = useMemo(() => enrichLeagues(leagues), [leagues]);
 
-	const { filtered, searchInput, setSearch, sports, selectedSport, setSport, sortBy, setSortBy } =
-		useLeagueFilters(enrichedLeagues);
+	const { favorites, toggle: toggleFavorite } = useFavorites();
+	const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+
+	const {
+		filtered,
+		searchInput,
+		setSearch,
+		sports,
+		selectedSport,
+		setSport,
+		sortBy,
+		setSortBy,
+		showFavoritesOnly,
+		toggleFavoritesOnly,
+	} = useLeagueFilters(enrichedLeagues, favoriteIds);
 
 	const [selectedLeagueId, setSelectedLeagueId] = useState<string | null>(null);
 	const { badgeUrl, isPending: isBadgePending } = useSeasonBadge(selectedLeagueId);
@@ -65,6 +79,8 @@ function AppContent() {
 					sports={sports}
 					sortBy={sortBy}
 					setSortBy={setSortBy}
+					showFavoritesOnly={showFavoritesOnly}
+					toggleFavoritesOnly={toggleFavoritesOnly}
 					totalCount={enrichedLeagues.length}
 					filteredCount={filtered.length}
 				/>
@@ -74,7 +90,9 @@ function AppContent() {
 						leagues={filtered}
 						isLoading={isPending}
 						focusedIndex={-1}
+						favoriteIds={favoriteIds}
 						onLeagueClick={handleLeagueClick}
+						onFavoriteToggle={toggleFavorite}
 					/>
 				</div>
 			</main>

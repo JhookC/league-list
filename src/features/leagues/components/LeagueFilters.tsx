@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { SecondaryButton } from "@/shared/components/Button";
+import { Button, SecondaryButton } from "@/shared/components/Button";
 import { Dropdown } from "@/shared/components/Dropdown";
 import { SearchInput } from "@/shared/components/SearchInput";
 import type { SortOption } from "../types";
@@ -12,6 +12,8 @@ interface LeagueFiltersProps {
 	sports: { value: string; label: string }[];
 	sortBy: SortOption;
 	setSortBy: (value: SortOption) => void;
+	showFavoritesOnly: boolean;
+	toggleFavoritesOnly: () => void;
 	totalCount: number;
 	filteredCount: number;
 	searchRef?: RefObject<HTMLInputElement | null>;
@@ -31,6 +33,8 @@ export function LeagueFilters({
 	sports,
 	sortBy,
 	setSortBy,
+	showFavoritesOnly,
+	toggleFavoritesOnly,
 	totalCount,
 	filteredCount,
 	searchRef,
@@ -81,6 +85,15 @@ export function LeagueFilters({
 						</Dropdown.Menu>
 					</Dropdown>
 				</div>
+				<Button
+					variant={showFavoritesOnly ? "primary" : "secondary"}
+					size="md"
+					onClick={toggleFavoritesOnly}
+					aria-pressed={showFavoritesOnly}
+					className="shrink-0"
+				>
+					&#9733; Favorites
+				</Button>
 			</div>
 			<p aria-live="polite" className="mt-(--space-1) text-xs text-(--color-text-muted)">
 				{filteredCount} of {totalCount}

@@ -8,7 +8,9 @@ type LeagueListProps = {
 	leagues: LeagueWithMeta[];
 	isLoading: boolean;
 	focusedIndex: number;
+	favoriteIds: Set<string>;
 	onLeagueClick: (league: LeagueWithMeta) => void;
+	onFavoriteToggle: (id: string) => void;
 	onClearFilters?: () => void;
 };
 
@@ -18,7 +20,9 @@ export function LeagueList({
 	leagues,
 	isLoading,
 	focusedIndex,
+	favoriteIds,
 	onLeagueClick,
+	onFavoriteToggle,
 	onClearFilters,
 }: LeagueListProps) {
 	if (isLoading) {
@@ -75,11 +79,11 @@ export function LeagueList({
 				<div key={league.idLeague} className={index > 0 ? "border-t border-(--color-border)" : ""}>
 					<LeagueCard
 						league={league}
-						isFavorite={false}
+						isFavorite={favoriteIds.has(league.idLeague)}
 						isFocused={index === focusedIndex}
 						isEven={index % 2 === 0}
 						onClick={onLeagueClick}
-						onFavoriteToggle={() => {}}
+						onFavoriteToggle={onFavoriteToggle}
 					/>
 				</div>
 			))}
